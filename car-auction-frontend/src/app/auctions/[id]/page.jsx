@@ -16,6 +16,7 @@ import {
     usePlaceBidMutation,
 } from "@/redux/slices/auctions/auctionApi";
 import PageBreadcrumb from "@/components/common/PageBreadcrumb";
+import WinnerPayment from "@/components/SinglePage/WinnerPayment";
 
 export default function CarAuctionPage() {
     const params = useParams();
@@ -41,17 +42,23 @@ export default function CarAuctionPage() {
         amount: b.amount,
     }));
 
-    const topBidder =
-        bidders.length > 0
-            ? {
-                name: auction.bidders[auction.bidders.length - 1].user.fullName,
-                email: auction.bidders[auction.bidders.length - 1].user.email,
-                mobile: auction.bidders[auction.bidders.length - 1].user.mobileNo,
-                nationality: auction.bidders[auction.bidders.length - 1].user.nationality,
-                idType: auction.bidders[auction.bidders.length - 1].user.idType,
-                avatar: "/assets/user.png",
-            }
-            : null;
+    const sortedBidders = [...auction.bidders].sort((a, b) => b.amount - a.amount);
+    const winnerBidder = sortedBidders[0] ?? null;
+
+    const topBidder = winnerBidder
+        ? {
+            name: winnerBidder.user.fullName,
+            email: winnerBidder.user.email,
+            mobile: winnerBidder.user.mobileNo,
+            nationality: winnerBidder.user.nationality,
+            idType: winnerBidder.user.idType,
+            avatar: "/assets/user.png",
+        }
+        : null;
+
+    const isWinner =
+        auction.status === "Sold Out" &&
+        winnerBidder?.user?._id === userId;
 
     const handleBidSubmit = async () => {
         try {
@@ -91,6 +98,7 @@ export default function CarAuctionPage() {
                 {/* Page Content */}
                 <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 p-4">
                     <div className="lg:col-span-2 space-y-6">
+                        {isWinner && <WinnerPayment auction={auction} paymentStatus="pending" />}
                         <AuctionHeader auction={auction} />
                         <Description description={auction.car.description} />
                         {topBidder && <TopBidder status={auction.status} topBidder={topBidder} />}
